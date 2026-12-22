@@ -160,7 +160,7 @@ class MainActivity : Activity() {
         val e = EditText(this).apply {
             hint = hintText
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             inputType = InputType.TYPE_CLASS_NUMBER or
                 (if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
             setText(prefs.getString(key, ""))
