@@ -210,8 +210,8 @@ class MainActivity : Activity() {
 
     private fun parseBands(raw: String): List<Pair<Double, Double>> =
         raw.lines().mapNotNull { line ->
-            val parts = line.trim().split(';', ',', limit = 2).let { p ->
-                if (p.size == 2 && line.contains(';')) p else emptyList()
+            val parts = line.trim().split(';', limit = 2).let { p ->
+                if (p.size == 2) p else emptyList()
             }
             if (parts.size != 2) null else {
                 val liters = number(parts[0])
