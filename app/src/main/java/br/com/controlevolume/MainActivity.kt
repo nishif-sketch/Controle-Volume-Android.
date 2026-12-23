@@ -78,6 +78,25 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(42, 48))
         root.addView(header)
 
+        // Total geral no topo, como no modelo de referência.
+        val topTotalCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(12, 8, 12, 8)
+            background(green, 12)
+        }
+        topTotalCard.addView(label("VOLUME TOTAL GERAL", 14f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+        })
+        grandTotal = label("0 litros", 29f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+        }
+        topTotalCard.addView(grandTotal)
+        root.addView(topTotalCard, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = 6
+            bottomMargin = 4
+        })
+
         val summaries = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 6, 0, 4)
@@ -179,15 +198,6 @@ class MainActivity : Activity() {
         tankCard.addView(label("Comprimento: 3,07 m  |  Diâmetro: 1,57 m", 10f, Color.DKGRAY, false))
         root.addView(tankCard)
 
-        val totalCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(12, 7, 12, 8)
-            background(green, 12)
-        }
-        totalCard.addView(label("VOLUME TOTAL GERAL", 14f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        grandTotal = label("0 litros", 29f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
-        totalCard.addView(grandTotal)
         val buttons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, 6, 0, 0)
@@ -196,7 +206,6 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, 46, 1f).apply { rightMargin = 4 })
         buttons.addView(actionButton("▦  Calcular", blue2) { calculateAll() },
             LinearLayout.LayoutParams(0, 46, 1f).apply { leftMargin = 4 })
-        root.addView(totalCard)
         root.addView(buttons)
     }
 
