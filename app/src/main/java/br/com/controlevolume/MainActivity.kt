@@ -38,7 +38,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("controle_volume", Context.MODE_PRIVATE)
         val scroll = ScrollView(this).apply {
-            fillViewport = false
+            isFillViewport = false
             setBackgroundColor(Color.WHITE)
             isVerticalScrollBarEnabled = true
         }
