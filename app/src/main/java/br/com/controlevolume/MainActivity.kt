@@ -249,7 +249,7 @@ class MainActivity : Activity() {
         data class Position(val x: Int, val y: Int, val w: Int, val h: Int)
         companion object {
             fun spec(x: Int, y: Int, w: Int, h: Int): LayoutParams =
-                LayoutParams(w, h).apply { /* source coordinates retained in view tag by helper below */ }
+                LayoutParams(w, h).apply { leftMargin = x; topMargin = y }
         }
         private val sourceWidth = 1224f
         private val sourceHeight = 1285f
@@ -281,10 +281,6 @@ class MainActivity : Activity() {
             val p = params as LayoutParams
             // O helper usa margins para armazenar x/y originais.
             super.addView(child, p)
-        }
-        companion object Helper {
-            fun spec(x: Int, y: Int, w: Int, h: Int): LayoutParams =
-                LayoutParams(w, h).apply { leftMargin = x; topMargin = y }
         }
     }
 }
