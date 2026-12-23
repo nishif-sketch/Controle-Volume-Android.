@@ -53,6 +53,15 @@ class MainActivity : Activity() {
         // Valores das duas unidades no resumo superior
         for (unit in 1..2) {
             val x = if (unit == 1) 330 else 945
+            // Mascara o valor de exemplo impresso na arte para não duplicar
+            // o total calculado pelo aplicativo.
+            val mask = View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(225, 239, 255))
+                    cornerRadius = 10f
+                }
+            }
+            design.addView(mask, SketchFrame.spec(x - 8, 160, 256, 62))
             val view = overlayText("0,00 L", 39f, Color.rgb(0, 105, 45))
             unitTotals[unit] = view
             design.addView(view, SketchFrame.spec(x, 163, 240, 56))
@@ -70,6 +79,15 @@ class MainActivity : Activity() {
                 val height = edit(id + "_height", "0,0", true, 30f)
                 design.addView(base, SketchFrame.spec(left, baseY, 148, 45))
                 design.addView(height, SketchFrame.spec(left, heightY, 148, 45))
+                // Oculta o número fixo que veio na imagem original; o resultado
+                // variável fica por cima, no mesmo local e com fonte proporcional.
+                val resultMask = View(this).apply {
+                    background = GradientDrawable().apply {
+                        setColor(Color.rgb(181, 239, 199))
+                        cornerRadius = 12f
+                    }
+                }
+                design.addView(resultMask, SketchFrame.spec(165 + col * 400, resultY - 2, 210, 48))
                 val value = overlayText("0,00 L", 34f, Color.rgb(0, 83, 39))
                 results[id] = value
                 design.addView(value, SketchFrame.spec(150 + col * 400, resultY, 230, 44))
@@ -80,8 +98,19 @@ class MainActivity : Activity() {
         }
         val tankHeight = edit("tank_height", "0,0", true, 34f)
         design.addView(tankHeight, SketchFrame.spec(538, 1040, 268, 55))
+        val tankMask = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(181, 239, 199))
+                cornerRadius = 14f
+            }
+        }
+        design.addView(tankMask, SketchFrame.spec(945, 1022, 220, 66))
         tankResult = overlayText("0,00 L", 43f, Color.rgb(0, 83, 39))
         design.addView(tankResult, SketchFrame.spec(945, 1022, 220, 66))
+        val totalMask = View(this).apply {
+            setBackgroundColor(Color.rgb(0, 105, 62))
+        }
+        design.addView(totalMask, SketchFrame.spec(375, 1175, 500, 82))
         grandTotal = overlayText("0,00 litros", 58f, Color.WHITE)
         design.addView(grandTotal, SketchFrame.spec(385, 1178, 470, 76))
         val clear = TextView(this).apply {
