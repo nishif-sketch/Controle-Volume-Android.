@@ -46,6 +46,13 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = true
             clipToPadding = false
         }
+        // O contêiner ocupa a área visível e centraliza o esboço verticalmente
+        // quando ele é menor que a tela. Se for maior, mantém a rolagem normal.
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(panelBackground)
+        }
         val design = SketchFrame(this).apply {
             setBackgroundColor(panelBackground)
         }
@@ -127,7 +134,16 @@ class MainActivity : Activity() {
         design.addView(clear, SketchFrame.spec(970, 1154, 220, 92))
         val settings = View(this).apply { setOnClickListener { showSettings() } }
         design.addView(settings, SketchFrame.spec(1080, 5, 135, 95))
-        scroll.addView(design, ViewGroup.LayoutParams(-1, -2))
+        // Mantém a arte e todos os campos nas coordenadas originais do esboço.
+        // O wrapper faz apenas o alinhamento vertical do painel na tela.
+        content.addView(design, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        scroll.addView(content, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
         setContentView(scroll)
         calculateAll()
     }
