@@ -4,19 +4,19 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.InputType
+import android.text.TextWatcher
+import android.text.Editable
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -26,225 +26,130 @@ import kotlin.math.sqrt
 
 class MainActivity : Activity() {
     private lateinit var prefs: SharedPreferences
-    private lateinit var root: LinearLayout
-    private val blue = Color.rgb(8, 66, 119)
-    private val blue2 = Color.rgb(0, 103, 190)
-    private val pale = Color.rgb(239, 245, 253)
-    private val green = Color.rgb(0, 137, 67)
     private val inputs = mutableMapOf<String, EditText>()
     private val results = mutableMapOf<String, TextView>()
     private val unitTotals = mutableMapOf<Int, TextView>()
     private lateinit var tankResult: TextView
     private lateinit var grandTotal: TextView
+    private val blue = Color.rgb(8, 66, 119)
+    private val green = Color.rgb(0, 105, 62)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("controle_volume", Context.MODE_PRIVATE)
-        val scroll = ScrollView(this)
-        root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(10, 12, 10, 18)
-            setBackgroundColor(Color.rgb(247, 249, 252))
+        val scroll = ScrollView(this).apply {
+            fillViewport = false
+            setBackgroundColor(Color.WHITE)
+            isVerticalScrollBarEnabled = true
         }
-        scroll.addView(root)
+        val design = SketchFrame(this)
+        val image = ImageView(this).apply {
+            setImageResource(R.drawable.controle_volume_layout)
+            scaleType = ImageView.ScaleType.FIT_XY
+            contentDescription = "Layout original do Controle de Volume"
+        }
+        design.addView(image, SketchFrame.spec(0, 0, 1224, 1285))
+        // Valores das duas unidades no resumo superior
+        for (unit in 1..2) {
+            val x = if (unit == 1) 330 else 945
+            val view = overlayText("0,00 L", 39f, Color.rgb(0, 105, 45))
+            unitTotals[unit] = view
+            design.addView(view, SketchFrame.spec(x, 163, 240, 56))
+        }
+        // Campos e resultados dos seis IBCs: coordenadas da arte original 1224 x 1285.
+        for (unit in 1..2) {
+            for (n in 1..3) {
+                val id = "u${unit}_ibc${n}"
+                val col = n - 1
+                val left = 137 + col * 400
+                val baseY = if (unit == 1) 410 else 752
+                val heightY = if (unit == 1) 487 else 824
+                val resultY = if (unit == 1) 552 else 887
+                val base = edit(id + "_base", "Litros", false, 30f)
+                val height = edit(id + "_height", "0,0", true, 30f)
+                design.addView(base, SketchFrame.spec(left, baseY, 148, 45))
+                design.addView(height, SketchFrame.spec(left, heightY, 148, 45))
+                val value = overlayText("0,00 L", 34f, Color.rgb(0, 83, 39))
+                results[id] = value
+                design.addView(value, SketchFrame.spec(150 + col * 400, resultY, 230, 44))
+                // A etiqueta IBC abre a calibração sem alterar a arte.
+                val calibrate = View(this).apply { setOnClickListener { calibrationDialog(id) } }
+                design.addView(calibrate, SketchFrame.spec(140 + col * 400, if (unit == 1) 320 else 665, 150, 42))
+            }
+        }
+        val tankHeight = edit("tank_height", "0,0", true, 34f)
+        design.addView(tankHeight, SketchFrame.spec(538, 1040, 268, 55))
+        tankResult = overlayText("0,00 L", 43f, Color.rgb(0, 83, 39))
+        design.addView(tankResult, SketchFrame.spec(945, 1022, 220, 66))
+        grandTotal = overlayText("0,00 litros", 58f, Color.WHITE)
+        design.addView(grandTotal, SketchFrame.spec(385, 1178, 470, 76))
+        val clear = TextView(this).apply {
+            text = ""
+            setOnClickListener { clearMeasurements() }
+        }
+        design.addView(clear, SketchFrame.spec(970, 1154, 220, 92))
+        val settings = View(this).apply { setOnClickListener { showSettings() } }
+        design.addView(settings, SketchFrame.spec(1080, 5, 135, 95))
+        scroll.addView(design, ViewGroup.LayoutParams(-1, -2))
         setContentView(scroll)
-        buildScreen()
         calculateAll()
     }
 
-    private fun buildScreen() {
-        root.removeAllViews()
-        root.setPadding(6, 8, 6, 12)
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(12, 7, 12, 7); background(blue, 16)
-        }
-        header.addView(TextView(this).apply { text = "◉"; textSize = 30f; setTextColor(Color.WHITE); gravity = Gravity.CENTER },
-            LinearLayout.LayoutParams(42, 54))
-        val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        titles.addView(label("Controle de Volume", 20f, Color.WHITE, true))
-        titles.addView(label("Cálculo de Quantidade de Produto", 10f, Color.WHITE, true))
-        header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(TextView(this).apply {
-            text = "⚙"; textSize = 27f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            setOnClickListener { showSettings() }
-        }, LinearLayout.LayoutParams(40, 50))
-        root.addView(header, LinearLayout.LayoutParams(-1, 68))
+    private fun overlayText(value: String, size: Float, color: Int) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(color)
+        typeface = Typeface.DEFAULT_BOLD
+        gravity = Gravity.CENTER
+        includeFontPadding = false
+        setShadowLayer(1.5f, 0f, 1f, Color.WHITE)
+        setBackgroundColor(Color.TRANSPARENT)
+        isSingleLine = true
+    }
 
-        val summaries = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 5, 0, 5) }
-        for (unit in 1..2) {
-            val summary = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(5, 5, 5, 5); background(pale, 11); elevation = 1.5f
+    private fun edit(key: String, hintText: String, decimal: Boolean, size: Float): EditText {
+        val field = EditText(this).apply {
+            hint = hintText
+            textSize = size
+            setTextColor(Color.rgb(20, 35, 60))
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setSingleLine(true)
+            includeFontPadding = false
+            inputType = InputType.TYPE_CLASS_NUMBER or
+                (if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
+            setText(prefs.getString(key, "") ?: "")
+            setPadding(2, 0, 2, 0)
+            background = GradientDrawable().apply {
+                setColor(Color.argb(248, 255, 255, 255))
+                cornerRadius = 12f
+                setStroke(2, Color.rgb(140, 170, 220))
             }
-            summary.addView(UnitDrawing(this), LinearLayout.LayoutParams(68, 54))
-            val info = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-            info.addView(label("Unidade " + unit, 12f, blue, true).apply {
-                gravity = Gravity.CENTER; setPadding(2, 1, 2, 1); background(Color.rgb(215, 229, 248), 7)
-            })
-            val total = label("0,00 L", 18f, green, true).apply { gravity = Gravity.CENTER }
-            unitTotals[unit] = total
-            info.addView(total)
-            info.addView(label("(3 IBCs)", 10f, Color.rgb(12, 31, 65), true).apply { gravity = Gravity.CENTER })
-            summary.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
-            summaries.addView(summary, LinearLayout.LayoutParams(0, 78, 1f).apply {
-                if (unit == 1) rightMargin = 4 else leftMargin = 4
-            })
         }
-        root.addView(summaries)
-
-        for (unit in 1..2) {
-            val card = panel()
-            card.addView(sectionTitle("Unidade " + unit + " - IBCs"))
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP; setPadding(0, 2, 0, 0)
+        inputs[key] = field
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val value = s?.toString() ?: ""
+                prefs.edit().putString(key, value).apply()
+                calculateAll()
             }
-            for (n in 1..3) {
-                val id = "u" + unit + "_ibc" + n
-                val item = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(2, 2, 2, 3)
-                }
-                item.addView(label("IBC " + n, 13f, Color.WHITE, true).apply {
-                    gravity = Gravity.CENTER; setPadding(8, 1, 8, 1); background(blue, 18)
-                    setOnClickListener { calibrationDialog(id) }
-                    setOnLongClickListener { calibrationDialog(id); true }
-                }, LinearLayout.LayoutParams(-1, 27))
-                val art = FrameLayout(this)
-                art.addView(IBCDrawing(this), FrameLayout.LayoutParams(-1, 132))
-                val overlay = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(4, 3, 4, 3)
-                    background(Color.rgb(250, 252, 255), 9); elevation = 3f
-                }
-                overlay.addView(label("Litros da Faixa", 9f, Color.rgb(12, 31, 65), true).apply { gravity = Gravity.CENTER })
-                overlay.addView(edit(id + "_base", "Litros", false, 14f), LinearLayout.LayoutParams(-1, 34))
-                overlay.addView(label("Cm Acima", 9f, Color.rgb(12, 31, 65), true).apply { gravity = Gravity.CENTER })
-                overlay.addView(edit(id + "_height", "0,0", true, 14f), LinearLayout.LayoutParams(-1, 34))
-                art.addView(overlay, FrameLayout.LayoutParams(
-                    (resources.displayMetrics.widthPixels / resources.displayMetrics.density / 3f * .73f).toInt(), -2, Gravity.CENTER
-                ))
-                item.addView(art, LinearLayout.LayoutParams(-1, 132))
-                val value = label("✓  0,00 L", 14f, Color.rgb(0, 83, 39), true).apply {
-                    gravity = Gravity.CENTER; setPadding(1, 5, 1, 5); background(Color.rgb(194, 242, 211), 8)
-                }
-                results[id] = value
-                item.addView(value, LinearLayout.LayoutParams(-1, 32))
-                item.setOnLongClickListener { calibrationDialog(id); true }
-                row.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
-                if (n < 3) row.addView(View(this).apply { setBackgroundColor(Color.rgb(139, 177, 224)) },
-                    LinearLayout.LayoutParams(1, 190))
-            }
-            card.addView(row)
-            root.addView(card)
-        }
-
-        val tankCard = panel()
-        tankCard.addView(sectionTitle("Tanque Horizontal"))
-        val tankRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, 5, 0, 2)
-        }
-        tankRow.addView(TankDrawing(this), LinearLayout.LayoutParams(0, 100, 1.08f))
-        val tankFields = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(4, 4, 4, 4); background(pale, 9)
-        }
-        tankFields.addView(label("Altura do Produto (cm)", 10f, blue, true).apply { gravity = Gravity.CENTER })
-        tankFields.addView(edit("tank_height", "0,0", true, 17f), LinearLayout.LayoutParams(-1, 42))
-        tankRow.addView(tankFields, LinearLayout.LayoutParams(0, -2, .92f))
-        tankResult = label("✓  0,00 L", 18f, Color.rgb(0, 83, 39), true).apply {
-            gravity = Gravity.CENTER; background(Color.rgb(194, 242, 211), 9); setPadding(3, 16, 3, 16)
-        }
-        tankRow.addView(tankResult, LinearLayout.LayoutParams(0, -2, .90f).apply { leftMargin = 5 })
-        tankCard.addView(tankRow)
-        root.addView(tankCard)
-
-        val footer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 8, 8, 8); background(Color.rgb(0, 105, 62), 13)
-        }
-        footer.addView(TextView(this).apply {
-            text = "▦"; textSize = 32f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(43, 60))
-        val totalBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
-        totalBox.addView(label("VOLUME TOTAL GERAL", 13f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        grandTotal = label("0,00 litros", 25f, Color.WHITE, true).apply { gravity = Gravity.CENTER }
-        totalBox.addView(grandTotal)
-        footer.addView(totalBox, LinearLayout.LayoutParams(0, -2, 1f))
-        footer.addView(Button(this).apply {
-            text = "⟳\nLimpar\nMedições"; textSize = 10f; isAllCaps = false; setTextColor(blue)
-            background(Color.rgb(239, 245, 253), 10); setPadding(5, 2, 5, 2)
-            setOnClickListener { clearMeasurements() }
-        }, LinearLayout.LayoutParams(82, 62))
-        root.addView(footer, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 7; bottomMargin = 5 })
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        return field
     }
 
     private fun showSettings() {
         AlertDialog.Builder(this)
             .setTitle("Configurações")
-            .setMessage("Cada IBC possui sua própria tabela de calibração. Use o botão de calibração do IBC para editar as faixas.")
+            .setMessage("Toque no rótulo de cada IBC para editar sua tabela de calibração. Cada IBC possui uma tabela independente.")
             .setPositiveButton("OK", null).show()
     }
 
-    private fun sectionTitle(text: String) = TextView(this).apply {
-        this.text = text
-        textSize = 14f
-        setTextColor(Color.WHITE)
-        typeface = Typeface.DEFAULT_BOLD
-        setPadding(8, 4, 8, 4)
-        background(blue, 7)
-    }
-
-    private fun panel() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(7, 7, 7, 7)
-        background(Color.WHITE, 10)
-        elevation = 1.5f
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 5; bottomMargin = 5 }
-    }
-
-    private fun background(color: Int, radius: Int): GradientDrawable =
-        GradientDrawable().apply { setColor(color); cornerRadius = radius.toFloat() }
-
-    private fun label(text: String, size: Float, color: Int, bold: Boolean) =
-        TextView(this).apply {
-            this.text = text
-            textSize = size
-            setTextColor(color)
-            if (bold) typeface = Typeface.DEFAULT_BOLD
-            setPadding(2, 2, 2, 2)
-        }
-
-    private fun edit(key: String, hintText: String, decimal: Boolean, size: Float): EditText {
-        val e = EditText(this).apply {
-            hint = hintText
-            textSize = size
-            setSingleLine(true)
-            gravity = Gravity.CENTER
-            inputType = InputType.TYPE_CLASS_NUMBER or
-                (if (decimal) InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED else 0)
-            setText(prefs.getString(key, ""))
-            setPadding(4, 1, 4, 1)
-            background( Color.WHITE, 6)
-        }
-        inputs[key] = e
-        e.addTextChangedListener(SimpleWatcher { value ->
-            prefs.edit().putString(key, value).apply()
-            calculateAll()
-        })
-        return e
-    }
-
-    private fun actionButton(textValue: String, color: Int, action: () -> Unit) =
-        Button(this).apply {
-            text = textValue
-            textSize = 12f
-            setTextColor(if (color == blue2) Color.WHITE else blue)
-            background(color, 10)
-            setOnClickListener { action() }
-        }
-
     private fun calibrationDialog(id: String) {
         val default = "0;0\n100;9,1"
-        val text = EditText(this).apply {
-            setText(prefs.getString("cal_" + id, default))
+        val field = EditText(this).apply {
+            setText(prefs.getString("cal_" + id, default) ?: default)
             hint = "Litros;centímetros"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             minLines = 4
@@ -252,17 +157,17 @@ class MainActivity : Activity() {
             setPadding(18, 12, 18, 12)
         }
         AlertDialog.Builder(this)
-            .setTitle("Faixas de calibração - ${id.uppercase(Locale.ROOT)}")
-            .setMessage("Uma faixa por linha, no formato litros;centímetros. Exemplo:\n0;0\n100;9,1\n200;18,2")
-            .setView(text)
-            .setNegativeButton("CANCELAR", null)
-            .setPositiveButton("SALVAR") { _, _ ->
-                val parsed = parseBands(text.text.toString())
-                if (parsed.size >= 2) {
-                    prefs.edit().putString("cal_" + id, text.text.toString()).apply()
+            .setTitle("Calibração - ${id.uppercase(Locale.ROOT)}")
+            .setMessage("Uma faixa por linha: litros;centímetros. Exemplo:\n0;0\n100;9,1\n200;18,2")
+            .setView(field)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Salvar") { _, _ ->
+                if (parseBands(field.text.toString()).size >= 2) {
+                    prefs.edit().putString("cal_" + id, field.text.toString()).apply()
                     calculateAll()
                 } else {
-                    AlertDialog.Builder(this).setMessage("Informe pelo menos duas faixas válidas.").setPositiveButton("OK", null).show()
+                    AlertDialog.Builder(this).setMessage("Informe pelo menos duas faixas válidas.")
+                        .setPositiveButton("OK", null).show()
                 }
             }.show()
     }
@@ -281,7 +186,10 @@ class MainActivity : Activity() {
         val pair = when {
             cm <= bands.first().second -> bands[0] to bands[1]
             cm >= bands.last().second -> bands[bands.size - 2] to bands.last()
-            else -> { val i = bands.indexOfFirst { it.second >= cm }.coerceAtLeast(1); bands[i - 1] to bands[i] }
+            else -> {
+                val i = bands.indexOfFirst { it.second >= cm }.coerceAtLeast(1)
+                bands[i - 1] to bands[i]
+            }
         }
         val (a, b) = pair
         if (b.second == a.second) return 0.0
@@ -293,10 +201,13 @@ class MainActivity : Activity() {
         for (unit in 1..2) {
             var subtotal = 0.0
             for (n in 1..3) {
-                val id = "u${unit}_ibc$n"
-                val base = number(inputs[id + "_base"]?.text?.toString() ?: prefs.getString(id + "_base", "") ?: "") ?: 0.0
-                val height = number(inputs[id + "_height"]?.text?.toString() ?: prefs.getString(id + "_height", "") ?: "") ?: 0.0
-                val bands = parseBands(prefs.getString("cal_" + id, "0;0\n100;9,1") ?: "0;0\n100;9,1")
+                val id = "u${unit}_ibc${n}"
+                val base = number(inputs[id + "_base"]?.text?.toString()
+                    ?: prefs.getString(id + "_base", "") ?: "") ?: 0.0
+                val height = number(inputs[id + "_height"]?.text?.toString()
+                    ?: prefs.getString(id + "_height", "") ?: "") ?: 0.0
+                val raw = prefs.getString("cal_" + id, "0;0\n100;9,1") ?: "0;0\n100;9,1"
+                val bands = parseBands(raw)
                 val delta = interpolate(bands, height) - interpolate(bands, 0.0)
                 val volume = (base + delta).coerceAtLeast(0.0)
                 results[id]?.text = "${fmt(volume)} L"
@@ -305,7 +216,8 @@ class MainActivity : Activity() {
             unitTotals[unit]?.text = "${fmt(subtotal)} L"
             all += subtotal
         }
-        val h = number(inputs["tank_height"]?.text?.toString() ?: prefs.getString("tank_height", "") ?: "") ?: 0.0
+        val h = number(inputs["tank_height"]?.text?.toString()
+            ?: prefs.getString("tank_height", "") ?: "") ?: 0.0
         val tank = tankLiters(h)
         tankResult.text = "${fmt(tank)} L"
         all += tank
@@ -333,139 +245,46 @@ class MainActivity : Activity() {
     private fun number(value: String): Double? = value.trim().replace(",", ".").toDoubleOrNull()
     private fun fmt(value: Double) = String.format(Locale("pt", "BR"), "%,.2f", value)
 
-    private class IBCDrawing(context: Context) : View(context) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            val l = w * .19f
-            val r = w * .81f
-            val t = h * .10f
-            val b = h * .84f
-
-            // Reservatório interno translúcido do IBC
-            p.style = Paint.Style.FILL
-            p.color = Color.rgb(218, 235, 242)
-            canvas.drawRoundRect(RectF(l + 4, t + 5, r - 4, b - 3), 7f, 7f, p)
-            p.color = Color.rgb(239, 248, 250)
-            canvas.drawRoundRect(RectF(l + 9, t + 10, l + 17, b - 12), 4f, 4f, p)
-            p.color = Color.rgb(174, 207, 220)
-            canvas.drawRect(l + 7, b - 26, r - 7, b - 8, p)
-
-            // Estrutura metálica externa e travessas da gaiola
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 2.2f
-            p.color = Color.rgb(91, 111, 126)
-            canvas.drawRoundRect(RectF(l, t, r, b), 3f, 3f, p)
-            for (i in 1..4) {
-                val y = t + (b - t) * i / 5f
-                canvas.drawLine(l, y, r, y, p)
-            }
-            for (i in 1..3) {
-                val x = l + (r - l) * i / 4f
-                canvas.drawLine(x, t, x, b, p)
-            }
-            p.strokeWidth = 3f
-            canvas.drawLine(l - 2, t + 2, l - 2, b, p)
-            canvas.drawLine(r + 2, t + 2, r + 2, b, p)
-            canvas.drawLine(l - 2, t, r + 2, t, p)
-            canvas.drawLine(l - 2, b, r + 2, b, p)
-
-            // Tampa superior, bocal e pallet/base
-            p.style = Paint.Style.FILL
-            p.color = Color.rgb(75, 94, 108)
-            canvas.drawRoundRect(RectF(w*.43f, h*.045f, w*.57f, h*.13f), 3f, 3f, p)
-            p.color = Color.rgb(190, 201, 208)
-            canvas.drawRoundRect(RectF(w*.29f, h*.83f, w*.71f, h*.90f), 3f, 3f, p)
-            p.color = Color.rgb(92, 108, 119)
-            canvas.drawRect(w*.24f, h*.90f, w*.76f, h*.95f, p)
-            canvas.drawRect(w*.29f, h*.95f, w*.39f, h*.985f, p)
-            canvas.drawRect(w*.61f, h*.95f, w*.71f, h*.985f, p)
-
-            // Válvula de saída frontal
-            p.color = Color.rgb(72, 88, 99)
-            canvas.drawRoundRect(RectF(w*.44f, h*.78f, w*.56f, h*.87f), 3f, 3f, p)
-            p.color = Color.rgb(188, 199, 205)
-            canvas.drawRect(w*.46f, h*.81f, w*.54f, h*.84f, p)
-            p.color = Color.rgb(72, 88, 99)
-            canvas.drawRect(w*.48f, h*.85f, w*.52f, h*.90f, p)
+    private class SketchFrame(context: Context) : FrameLayout(context) {
+        data class Position(val x: Int, val y: Int, val w: Int, val h: Int)
+        companion object {
+            fun spec(x: Int, y: Int, w: Int, h: Int): LayoutParams =
+                LayoutParams(w, h).apply { /* source coordinates retained in view tag by helper below */ }
         }
-    }
-
-    private class TankDrawing(context: Context) : View(context) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            val left = w * .07f
-            val right = w * .93f
-            val top = h * .24f
-            val bottom = h * .73f
-            val endW = (right - left) * .12f
-            val body = RectF(left + endW*.55f, top, right - endW*.55f, bottom)
-
-            // Sombras e suportes
-            p.style = Paint.Style.FILL
-            p.color = Color.rgb(115, 129, 140)
-            canvas.drawRoundRect(RectF(w*.25f, bottom-2, w*.34f, h*.88f), 3f, 3f, p)
-            canvas.drawRoundRect(RectF(w*.66f, bottom-2, w*.75f, h*.88f), 3f, 3f, p)
-            canvas.drawRect(w*.22f, h*.87f, w*.37f, h*.91f, p)
-            canvas.drawRect(w*.63f, h*.87f, w*.78f, h*.91f, p)
-
-            // Corpo cilíndrico e tampos arredondados
-            p.color = Color.rgb(202, 214, 223)
-            canvas.drawRoundRect(body, 18f, 18f, p)
-            canvas.drawOval(RectF(left, top, left + endW*1.45f, bottom), p)
-            canvas.drawOval(RectF(right - endW*1.45f, top, right, bottom), p)
-
-            // Reflexo superior para dar volume ao cilindro
-            p.color = Color.rgb(235, 241, 245)
-            canvas.drawRoundRect(RectF(body.left+5, top+5, body.right-5, top+13), 5f, 5f, p)
-            p.style = Paint.Style.STROKE
-            p.strokeWidth = 2f
-            p.color = Color.rgb(91, 111, 126)
-            canvas.drawRoundRect(body, 18f, 18f, p)
-            canvas.drawOval(RectF(left, top, left + endW*1.45f, bottom), p)
-            canvas.drawOval(RectF(right - endW*1.45f, top, right, bottom), p)
-
-            // Anéis de reforço, soldas e tampa de inspeção
-            p.strokeWidth = 1.6f
-            p.color = Color.rgb(139, 155, 166)
-            canvas.drawLine(body.left + body.width()*.28f, top+3, body.left + body.width()*.28f, bottom-3, p)
-            canvas.drawLine(body.left + body.width()*.72f, top+3, body.left + body.width()*.72f, bottom-3, p)
-            p.style = Paint.Style.FILL
-            p.color = Color.rgb(95, 112, 124)
-            canvas.drawRoundRect(RectF(w*.47f, h*.10f, w*.55f, h*.27f), 3f, 3f, p)
-            p.color = Color.rgb(177, 190, 199)
-            canvas.drawOval(RectF(w*.465f, h*.08f, w*.555f, h*.15f), p)
-            p.color = Color.rgb(95, 112, 124)
-            canvas.drawRect(w*.49f, h*.77f, w*.53f, h*.83f, p)
-        }
-    }
-
-    private class UnitDrawing(context: Context) : View(context) {
-        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat(); val h = height.toFloat()
-            p.color = Color.rgb(190, 205, 218); p.style = Paint.Style.FILL
-            canvas.drawRect(w*.12f,h*.38f,w*.88f,h*.92f,p)
-            val roof = android.graphics.Path().apply {
-                moveTo(w*.08f,h*.40f); lineTo(w*.5f,h*.08f); lineTo(w*.92f,h*.40f); close()
+        private val sourceWidth = 1224f
+        private val sourceHeight = 1285f
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val width = MeasureSpec.getSize(widthMeasureSpec)
+            val scale = width / sourceWidth
+            val height = (sourceHeight * scale).toInt()
+            setMeasuredDimension(width, height)
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                val p = child.layoutParams as LayoutParams
+                val w = (p.width * scale).toInt().coerceAtLeast(1)
+                val h = (p.height * scale).toInt().coerceAtLeast(1)
+                child.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
             }
-            p.color = Color.rgb(105,125,142); canvas.drawPath(roof,p)
-            p.color = Color.rgb(245,249,252); canvas.drawRect(w*.20f,h*.45f,w*.80f,h*.90f,p)
-            p.color = Color.rgb(75,95,110); p.style = Paint.Style.STROKE; p.strokeWidth = 2f
-            for (i in 1..3) canvas.drawLine(w*(.20f+i*.15f),h*.48f,w*(.20f+i*.15f),h*.89f,p)
-            canvas.drawLine(w*.20f,h*.68f,w*.80f,h*.68f,p)
         }
-    }
-
-    private class SimpleWatcher(val changed: (String) -> Unit) : android.text.TextWatcher {
-        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { changed(s?.toString() ?: "") }
-        override fun afterTextChanged(s: android.text.Editable?) {}
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            val scale = width / sourceWidth
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                val p = child.layoutParams as LayoutParams
+                val x = (p.leftMargin * scale).toInt()
+                val y = (p.topMargin * scale).toInt()
+                child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
+            }
+        }
+        override fun addView(child: View, params: ViewGroup.LayoutParams) {
+            val p = params as LayoutParams
+            // O helper usa margins para armazenar x/y originais.
+            super.addView(child, p)
+        }
+        companion object Helper {
+            fun spec(x: Int, y: Int, w: Int, h: Int): LayoutParams =
+                LayoutParams(w, h).apply { leftMargin = x; topMargin = y }
+        }
     }
 }
