@@ -14,6 +14,7 @@ import android.text.Editable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.util.TypedValue
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -263,6 +264,16 @@ class MainActivity : Activity() {
                 val p = child.layoutParams as LayoutParams
                 val w = (p.width * scale).toInt().coerceAtLeast(1)
                 val h = (p.height * scale).toInt().coerceAtLeast(1)
+                // Redimensiona também a tipografia na mesma proporção da arte.
+                // Sem isso, textos de 30-58sp ficam grandes demais nos campos
+                // reduzidos para a largura do celular e acabam se sobrepondo.
+                if (child is TextView) {
+                    val baseTextSize = (child.getTag(R.id.text_size_base) as? Float)
+                        ?: (child.textSize / resources.displayMetrics.scaledDensity).also {
+                            child.setTag(R.id.text_size_base, it)
+                        }
+                    child.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseTextSize * scale)
+                }
                 child.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
             }
