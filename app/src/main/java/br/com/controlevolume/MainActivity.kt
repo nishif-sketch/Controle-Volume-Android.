@@ -268,9 +268,9 @@ class MainActivity : Activity() {
                 // Sem isso, textos de 30-58sp ficam grandes demais nos campos
                 // reduzidos para a largura do celular e acabam se sobrepondo.
                 if (child is TextView) {
-                    val baseTextSize = (child.getTag(R.id.text_size_base) as? Float)
+                    val baseTextSize = (child.tag as? Float)
                         ?: (child.textSize / resources.displayMetrics.scaledDensity).also {
-                            child.setTag(R.id.text_size_base, it)
+                            child.tag = it
                         }
                     child.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseTextSize * scale)
                 }
