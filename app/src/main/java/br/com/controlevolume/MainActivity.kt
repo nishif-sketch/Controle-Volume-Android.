@@ -38,15 +38,22 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("controle_volume", Context.MODE_PRIVATE)
+        // Fundo azul-claro contínuo para harmonizar com o painel.
+        val panelBackground = Color.rgb(225, 239, 255)
         val scroll = ScrollView(this).apply {
-            isFillViewport = false
-            setBackgroundColor(Color.WHITE)
+            isFillViewport = true
+            setBackgroundColor(panelBackground)
             isVerticalScrollBarEnabled = true
+            clipToPadding = false
         }
-        val design = SketchFrame(this)
+        val design = SketchFrame(this).apply {
+            setBackgroundColor(panelBackground)
+        }
         val image = ImageView(this).apply {
             setImageResource(R.drawable.controle_volume_layout)
-            scaleType = ImageView.ScaleType.FIT_XY
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            setBackgroundColor(panelBackground)
             contentDescription = "Layout original do Controle de Volume"
         }
         design.addView(image, SketchFrame.spec(0, 0, 1224, 1285))
