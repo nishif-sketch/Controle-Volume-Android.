@@ -371,26 +371,59 @@ class MainActivity : Activity() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val w = width.toFloat(); val h = height.toFloat()
-            val box = RectF(w*.18f, h*.08f, w*.82f, h*.92f)
-            p.style = Paint.Style.FILL; p.color = Color.rgb(235, 245, 250)
-            canvas.drawRoundRect(box, 9f, 9f, p)
-            p.color = Color.rgb(190, 210, 222); p.style = Paint.Style.STROKE; p.strokeWidth = 2f
-            canvas.drawRoundRect(box, 9f, 9f, p)
-            p.color = Color.rgb(105, 124, 137); p.strokeWidth = 2.2f
-            for (i in 0..4) {
-                val y = h*(.10f + i*.19f)
-                canvas.drawLine(w*.14f, y, w*.86f, y, p)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val l = w * .19f
+            val r = w * .81f
+            val t = h * .10f
+            val b = h * .84f
+
+            // Reservatório interno translúcido do IBC
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(218, 235, 242)
+            canvas.drawRoundRect(RectF(l + 4, t + 5, r - 4, b - 3), 7f, 7f, p)
+            p.color = Color.rgb(239, 248, 250)
+            canvas.drawRoundRect(RectF(l + 9, t + 10, l + 17, b - 12), 4f, 4f, p)
+            p.color = Color.rgb(174, 207, 220)
+            canvas.drawRect(l + 7, b - 26, r - 7, b - 8, p)
+
+            // Estrutura metálica externa e travessas da gaiola
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2.2f
+            p.color = Color.rgb(91, 111, 126)
+            canvas.drawRoundRect(RectF(l, t, r, b), 3f, 3f, p)
+            for (i in 1..4) {
+                val y = t + (b - t) * i / 5f
+                canvas.drawLine(l, y, r, y, p)
             }
-            canvas.drawLine(w*.14f,h*.10f,w*.14f,h*.90f,p)
-            canvas.drawLine(w*.86f,h*.10f,w*.86f,h*.90f,p)
-            canvas.drawLine(w*.5f,h*.10f,w*.5f,h*.90f,p)
-            canvas.drawLine(w*.14f,h*.10f,w*.86f,h*.10f,p)
-            canvas.drawLine(w*.14f,h*.90f,w*.86f,h*.90f,p)
-            p.style = Paint.Style.FILL; p.color = Color.rgb(8, 66, 119)
-            canvas.drawCircle(w*.5f,h*.12f,3.5f,p)
-            p.color = Color.DKGRAY
-            canvas.drawRoundRect(RectF(w*.43f,h*.90f,w*.57f,h*.96f),2f,2f,p)
+            for (i in 1..3) {
+                val x = l + (r - l) * i / 4f
+                canvas.drawLine(x, t, x, b, p)
+            }
+            p.strokeWidth = 3f
+            canvas.drawLine(l - 2, t + 2, l - 2, b, p)
+            canvas.drawLine(r + 2, t + 2, r + 2, b, p)
+            canvas.drawLine(l - 2, t, r + 2, t, p)
+            canvas.drawLine(l - 2, b, r + 2, b, p)
+
+            // Tampa superior, bocal e pallet/base
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(75, 94, 108)
+            canvas.drawRoundRect(RectF(w*.43f, h*.045f, w*.57f, h*.13f), 3f, 3f, p)
+            p.color = Color.rgb(190, 201, 208)
+            canvas.drawRoundRect(RectF(w*.29f, h*.83f, w*.71f, h*.90f), 3f, 3f, p)
+            p.color = Color.rgb(92, 108, 119)
+            canvas.drawRect(w*.24f, h*.90f, w*.76f, h*.95f, p)
+            canvas.drawRect(w*.29f, h*.95f, w*.39f, h*.985f, p)
+            canvas.drawRect(w*.61f, h*.95f, w*.71f, h*.985f, p)
+
+            // Válvula de saída frontal
+            p.color = Color.rgb(72, 88, 99)
+            canvas.drawRoundRect(RectF(w*.44f, h*.78f, w*.56f, h*.87f), 3f, 3f, p)
+            p.color = Color.rgb(188, 199, 205)
+            canvas.drawRect(w*.46f, h*.81f, w*.54f, h*.84f, p)
+            p.color = Color.rgb(72, 88, 99)
+            canvas.drawRect(w*.48f, h*.85f, w*.52f, h*.90f, p)
         }
     }
 
@@ -398,21 +431,51 @@ class MainActivity : Activity() {
         private val p = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val h = height.toFloat(); val w = width.toFloat()
-            val left = w*.08f; val right = w*.92f; val top = h*.25f; val bottom = h*.76f
-            val body = RectF(left+18,top,right-18,bottom)
-            p.style = Paint.Style.FILL; p.color = Color.rgb(205, 216, 225)
-            canvas.drawRoundRect(body, 24f, 24f, p)
-            canvas.drawOval(RectF(left,top,right*.20f,bottom),p)
-            canvas.drawOval(RectF(right*.80f,top,right,bottom),p)
-            p.style = Paint.Style.STROKE; p.strokeWidth = 2.5f; p.color = Color.rgb(105, 124, 139)
-            canvas.drawRoundRect(body,24f,24f,p)
-            canvas.drawOval(RectF(left,top,right*.20f,bottom),p)
-            canvas.drawOval(RectF(right*.80f,top,right,bottom),p)
-            p.style = Paint.Style.FILL; p.color = Color.rgb(105, 124, 139)
-            canvas.drawRect(w*.28f,bottom,w*.34f,h*.88f,p)
-            canvas.drawRect(w*.68f,bottom,w*.74f,h*.88f,p)
-            canvas.drawRoundRect(RectF(w*.47f,h*.12f,w*.57f,h*.27f),4f,4f,p)
+            val w = width.toFloat()
+            val h = height.toFloat()
+            val left = w * .07f
+            val right = w * .93f
+            val top = h * .24f
+            val bottom = h * .73f
+            val endW = (right - left) * .12f
+            val body = RectF(left + endW*.55f, top, right - endW*.55f, bottom)
+
+            // Sombras e suportes
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(115, 129, 140)
+            canvas.drawRoundRect(RectF(w*.25f, bottom-2, w*.34f, h*.88f), 3f, 3f, p)
+            canvas.drawRoundRect(RectF(w*.66f, bottom-2, w*.75f, h*.88f), 3f, 3f, p)
+            canvas.drawRect(w*.22f, h*.87f, w*.37f, h*.91f, p)
+            canvas.drawRect(w*.63f, h*.87f, w*.78f, h*.91f, p)
+
+            // Corpo cilíndrico e tampos arredondados
+            p.color = Color.rgb(202, 214, 223)
+            canvas.drawRoundRect(body, 18f, 18f, p)
+            canvas.drawOval(RectF(left, top, left + endW*1.45f, bottom), p)
+            canvas.drawOval(RectF(right - endW*1.45f, top, right, bottom), p)
+
+            // Reflexo superior para dar volume ao cilindro
+            p.color = Color.rgb(235, 241, 245)
+            canvas.drawRoundRect(RectF(body.left+5, top+5, body.right-5, top+13), 5f, 5f, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 2f
+            p.color = Color.rgb(91, 111, 126)
+            canvas.drawRoundRect(body, 18f, 18f, p)
+            canvas.drawOval(RectF(left, top, left + endW*1.45f, bottom), p)
+            canvas.drawOval(RectF(right - endW*1.45f, top, right, bottom), p)
+
+            // Anéis de reforço, soldas e tampa de inspeção
+            p.strokeWidth = 1.6f
+            p.color = Color.rgb(139, 155, 166)
+            canvas.drawLine(body.left + body.width()*.28f, top+3, body.left + body.width()*.28f, bottom-3, p)
+            canvas.drawLine(body.left + body.width()*.72f, top+3, body.left + body.width()*.72f, bottom-3, p)
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb(95, 112, 124)
+            canvas.drawRoundRect(RectF(w*.47f, h*.10f, w*.55f, h*.27f), 3f, 3f, p)
+            p.color = Color.rgb(177, 190, 199)
+            canvas.drawOval(RectF(w*.465f, h*.08f, w*.555f, h*.15f), p)
+            p.color = Color.rgb(95, 112, 124)
+            canvas.drawRect(w*.49f, h*.77f, w*.53f, h*.83f, p)
         }
     }
 
