@@ -377,7 +377,7 @@ class MainActivity : Activity() {
             canvas.drawLine(w*.5f,h*.10f,w*.5f,h*.90f,p)
             canvas.drawLine(w*.14f,h*.10f,w*.86f,h*.10f,p)
             canvas.drawLine(w*.14f,h*.90f,w*.86f,h*.90f,p)
-            p.style = Paint.Style.FILL; p.color = blue
+            p.style = Paint.Style.FILL; p.color = Color.rgb(8, 66, 119)
             canvas.drawCircle(w*.5f,h*.12f,3.5f,p)
             p.color = Color.DKGRAY
             canvas.drawRoundRect(RectF(w*.43f,h*.90f,w*.57f,h*.96f),2f,2f,p)
