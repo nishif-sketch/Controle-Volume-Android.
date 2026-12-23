@@ -301,7 +301,10 @@ class MainActivity : Activity() {
                         ?: (child.textSize / resources.displayMetrics.scaledDensity).also {
                             child.tag = it
                         }
-                    child.setTextSize(TypedValue.COMPLEX_UNIT_SP, baseTextSize * scale)
+                    // As coordenadas da arte são medidas em pixels. Aplicar a escala em PX
+                    // evita multiplicar novamente pela densidade do aparelho (DP/SP),
+                    // que deixava os números maiores que os campos.
+                    child.setTextSize(TypedValue.COMPLEX_UNIT_PX, baseTextSize * scale)
                 }
                 child.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
