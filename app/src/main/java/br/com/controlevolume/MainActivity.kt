@@ -139,6 +139,12 @@ class MainActivity : Activity() {
                 }
                 results[id] = value
                 item.addView(value, LinearLayout.LayoutParams(-1, -2))
+                item.addView(Button(this).apply {
+                    text = "Calibrar"
+                    textSize = 9f
+                    setPadding(0, 0, 0, 0)
+                    setOnClickListener { calibrationDialog(id) }
+                }, LinearLayout.LayoutParams(-1, 30))
                 row.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
                 if (n < 3) {
                     row.addView(View(this).apply { setBackgroundColor(Color.rgb(202, 218, 235)) },
