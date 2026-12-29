@@ -121,6 +121,27 @@ class MainActivity : Activity() {
         design.addView(tankMask, SketchFrame.spec(945, 1022, 220, 66))
         tankResult = overlayText("0,00 L", 43f, Color.rgb(0, 83, 39))
         design.addView(tankResult, SketchFrame.spec(945, 1022, 220, 66))
+
+        // Nova seção de consumo, posicionada imediatamente abaixo do tanque.
+        val consumptionPanel = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(210, 232, 255))
+                cornerRadius = 22f
+                setStroke(3, Color.rgb(45, 135, 220))
+            }
+        }
+        design.addView(consumptionPanel, SketchFrame.spec(18, 1094, 1188, 76))
+        val consumptionLabel = overlayText("Consumo (L)", 34f, blue)
+        design.addView(consumptionLabel, SketchFrame.spec(28, 1100, 225, 62))
+        val consumptionInput = edit("consumo_litros", "0", true, 34f)
+        design.addView(consumptionInput, SketchFrame.spec(245, 1103, 250, 58))
+        val truck = ImageView(this).apply {
+            setImageResource(R.drawable.consumo_caminhao)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Caminhão-tanque"
+        }
+        design.addView(truck, SketchFrame.spec(610, 1088, 570, 86))
+
         val totalMask = View(this).apply {
             setBackgroundColor(Color.rgb(0, 105, 62))
         }
@@ -274,6 +295,9 @@ class MainActivity : Activity() {
         val tank = tankLiters(h)
         tankResult.text = "${fmt(tank)} L"
         all += tank
+        val consumption = number(inputs["consumo_litros"]?.text?.toString()
+            ?: prefs.getString("consumo_litros", "") ?: "") ?: 0.0
+        all += consumption.coerceAtLeast(0.0)
         grandTotal.text = "${fmt(all)} litros"
     }
 
