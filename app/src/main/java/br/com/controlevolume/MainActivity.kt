@@ -48,9 +48,16 @@ class MainActivity : Activity() {
         }
         // O contêiner ocupa a área visível e centraliza o esboço verticalmente
         // quando ele é menor que a tela. Se for maior, mantém a rolagem normal.
+        // Painel ampliado com rolagem horizontal para evitar campos comprimidos.
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.TOP
+            setBackgroundColor(panelBackground)
+        }
+        val horizontal = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            clipToPadding = false
+            setFillViewport(false)
             setBackgroundColor(panelBackground)
         }
         val design = SketchFrame(this).apply {
@@ -157,7 +164,11 @@ class MainActivity : Activity() {
         design.addView(settings, SketchFrame.spec(1080, 5, 135, 95))
         // Mantém a arte e todos os campos nas coordenadas originais do esboço.
         // O wrapper faz apenas o alinhamento vertical do painel na tela.
-        content.addView(design, LinearLayout.LayoutParams(
+        horizontal.addView(design, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        content.addView(horizontal, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
@@ -331,8 +342,11 @@ class MainActivity : Activity() {
         private val sourceWidth = 1224f
         private val sourceHeight = 1285f
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-            val width = MeasureSpec.getSize(widthMeasureSpec)
-            val scale = width / sourceWidth
+            val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
+            // Amplia em 18% para melhorar leitura; a rolagem horizontal
+            // mantém todos os campos acessíveis em telas estreitas.
+            val scale = (availableWidth / sourceWidth) * 1.18f
+            val width = (sourceWidth * scale).toInt()
             val height = (sourceHeight * scale).toInt()
             setMeasuredDimension(width, height)
             for (i in 0 until childCount) {
