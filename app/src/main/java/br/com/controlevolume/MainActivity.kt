@@ -38,279 +38,136 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("controle_volume", Context.MODE_PRIVATE)
-
-        val page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(24), dp(16), dp(28))
-            setBackgroundColor(Color.rgb(225, 239, 255))
-        }
+        // Fundo azul-claro contínuo para harmonizar com o painel.
+        val panelBackground = Color.rgb(225, 239, 255)
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            clipToPadding = false
-            setBackgroundColor(Color.rgb(225, 239, 255))
+            setBackgroundColor(panelBackground)
             isVerticalScrollBarEnabled = true
+            clipToPadding = false
         }
-
-        val heading = TextView(this).apply {
-            text = "CONTROLE DE VOLUME"
-            textSize = 22f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(blue)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(14))
+        // Layout responsivo: arte e painéis ocupam a largura útil do celular.
+        // A navegação é vertical, sem rolagem horizontal ou ampliação lateral.
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setBackgroundColor(panelBackground)
         }
-        page.addView(heading, LinearLayout.LayoutParams(-1, -2))
-
-        // Mantém a arte original aprovada como referência visual, sem campos
-        // sobrepostos. Os controles passam a ficar em cartões independentes.
-        val referenceImage = ImageView(this).apply {
+        val design = SketchFrame(this).apply {
+            setBackgroundColor(panelBackground)
+        }
+        val image = ImageView(this).apply {
             setImageResource(R.drawable.controle_volume_layout)
             scaleType = ImageView.ScaleType.FIT_CENTER
             adjustViewBounds = true
-            contentDescription = "Imagem original do layout dos reservatórios"
+            setBackgroundColor(panelBackground)
+            contentDescription = "Layout original do Controle de Volume"
         }
-        page.addView(referenceImage, LinearLayout.LayoutParams(-1, dp(190)).apply {
-            bottomMargin = dp(16)
-        })
-
-        fun addSection(title: String): LinearLayout {
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(12), dp(14), dp(14))
-                background = GradientDrawable().apply {
-                    setColor(Color.WHITE)
-                    cornerRadius = dp(16).toFloat()
-                    setStroke(dp(1), Color.rgb(170, 198, 230))
-                }
-            }
-            val label = TextView(this).apply {
-                text = title
-                textSize = 18f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(blue)
-            }
-            card.addView(label, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(10)
-            })
-            page.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(12)
-            })
-            return card
-        }
-
-        fun addFieldRow(card: LinearLayout, label: String, field: EditText) {
-            val column = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val caption = TextView(this@MainActivity).apply {
-                    text = label
-                    textSize = 13f
-                    setTextColor(Color.rgb(70, 85, 105))
-                }
-                addView(caption, LinearLayout.LayoutParams(-1, -2))
-                addView(field, LinearLayout.LayoutParams(-1, dp(52)))
-            }
-            card.addView(column, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                marginEnd = dp(8)
-            })
-        }
-
-        fun addValue(card: LinearLayout, key: String, label: String) {
-            val value = TextView(this).apply {
-                text = "0,00 L"
-                textSize = 19f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(green)
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), 0, dp(8), 0)
-                background = GradientDrawable().apply {
-                    setColor(Color.rgb(226, 246, 233))
-                    cornerRadius = dp(10).toFloat()
-                }
-            }
-            results[key] = value
-            val wrap = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                val caption = TextView(this@MainActivity).apply {
-                    text = label
-                    textSize = 13f
-                    setTextColor(Color.rgb(70, 85, 105))
-                }
-                addView(caption, LinearLayout.LayoutParams(-1, -2))
-                addView(value, LinearLayout.LayoutParams(-1, dp(52)))
-            }
-            card.addView(wrap, LinearLayout.LayoutParams(0, -2, 1f))
-        }
-
+        design.addView(image, SketchFrame.spec(0, 0, 1224, 1285))
+        // Valores das duas unidades no resumo superior
         for (unit in 1..2) {
-            val unitCard = addSection("UNIDADE $unit")
+            val x = if (unit == 1) 330 else 945
+            // Mascara o valor de exemplo impresso na arte para não duplicar
+            // o total calculado pelo aplicativo.
+            val mask = View(this).apply {
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(225, 239, 255))
+                    cornerRadius = 10f
+                }
+            }
+            design.addView(mask, SketchFrame.spec(x - 8, 160, 256, 62))
+            val view = overlayText("0,00 L", 39f, Color.rgb(0, 105, 45))
+            unitTotals[unit] = view
+            design.addView(view, SketchFrame.spec(x, 163, 240, 56))
+        }
+        // Campos e resultados dos seis IBCs: coordenadas da arte original 1224 x 1285.
+        for (unit in 1..2) {
             for (n in 1..3) {
                 val id = "u${unit}_ibc${n}"
-                val ibcCard = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                val col = n - 1
+                val left = 137 + col * 400
+                val baseY = if (unit == 1) 410 else 752
+                val heightY = if (unit == 1) 487 else 824
+                val resultY = if (unit == 1) 552 else 887
+                val base = edit(id + "_base", "Litros", false, 30f)
+                val height = edit(id + "_height", "0,0", true, 30f)
+                design.addView(base, SketchFrame.spec(left, baseY, 148, 45))
+                design.addView(height, SketchFrame.spec(left, heightY, 148, 45))
+                // Oculta o número fixo que veio na imagem original; o resultado
+                // variável fica por cima, no mesmo local e com fonte proporcional.
+                val resultMask = View(this).apply {
                     background = GradientDrawable().apply {
-                        setColor(Color.rgb(242, 248, 255))
-                        cornerRadius = dp(12).toFloat()
-                        setStroke(dp(1), Color.rgb(205, 220, 240))
+                        setColor(Color.rgb(181, 239, 199))
+                        cornerRadius = 12f
                     }
                 }
-                val ibcTitle = TextView(this).apply {
-                    text = "IBC $n"
-                    textSize = 16f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(blue)
-                }
-                ibcCard.addView(ibcTitle, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = dp(8)
-                })
-                val fields = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                addFieldRow(fields, "Última faixa (L)", edit(id + "_base", "Litros", false, 19f))
-                addFieldRow(fields, "Altura (cm)", edit(id + "_height", "0,0", true, 19f))
-                ibcCard.addView(fields, LinearLayout.LayoutParams(-1, -2))
-                val resultRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                addValue(resultRow, id, "Volume calculado")
-                val calibrate = TextView(this).apply {
-                    text = "Calibrar"
-                    textSize = 14f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.WHITE)
-                    gravity = Gravity.CENTER
-                    setPadding(dp(12), 0, dp(12), 0)
-                    background = GradientDrawable().apply {
-                        setColor(blue)
-                        cornerRadius = dp(10).toFloat()
-                    }
-                    setOnClickListener { calibrationDialog(id) }
-                }
-                resultRow.addView(calibrate, LinearLayout.LayoutParams(dp(94), dp(48)).apply {
-                    marginStart = dp(8)
-                })
-                ibcCard.addView(resultRow, LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = dp(10)
-                })
-                unitCard.addView(ibcCard, LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = dp(9)
-                })
+                design.addView(resultMask, SketchFrame.spec(165 + col * 400, resultY - 2, 210, 48))
+                val value = overlayText("0,00 L", 34f, Color.rgb(0, 83, 39))
+                results[id] = value
+                design.addView(value, SketchFrame.spec(150 + col * 400, resultY, 230, 44))
+                // A etiqueta IBC abre a calibração sem alterar a arte.
+                val calibrate = View(this).apply { setOnClickListener { calibrationDialog(id) } }
+                design.addView(calibrate, SketchFrame.spec(140 + col * 400, if (unit == 1) 320 else 665, 150, 42))
             }
-            val subtotal = TextView(this).apply {
-                text = "Subtotal da unidade: 0,00 L"
-                textSize = 17f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(green)
-                gravity = Gravity.END
-                setPadding(0, dp(4), 0, dp(2))
+        }
+        val tankHeight = edit("tank_height", "0,0", true, 34f)
+        design.addView(tankHeight, SketchFrame.spec(538, 1040, 268, 55))
+        val tankMask = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(181, 239, 199))
+                cornerRadius = 14f
             }
-            unitTotals[unit] = subtotal
-            unitCard.addView(subtotal, LinearLayout.LayoutParams(-1, -2))
         }
+        design.addView(tankMask, SketchFrame.spec(945, 1022, 220, 66))
+        tankResult = overlayText("0,00 L", 43f, Color.rgb(0, 83, 39))
+        design.addView(tankResult, SketchFrame.spec(945, 1022, 220, 66))
 
-        val tankCard = addSection("TANQUE HORIZONTAL")
-        val tankFields = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        addFieldRow(tankFields, "Altura do produto (cm)", edit("tank_height", "0,0", true, 20f))
-        tankCard.addView(tankFields, LinearLayout.LayoutParams(-1, -2))
-        tankResult = TextView(this).apply {
-            text = "0,00 L"
-            textSize = 21f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(green)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(4))
+        // Nova seção de consumo, posicionada imediatamente abaixo do tanque.
+        val consumptionPanel = View(this).apply {
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(210, 232, 255))
+                cornerRadius = 22f
+                setStroke(3, Color.rgb(45, 135, 220))
+            }
         }
-        tankCard.addView(tankResult, LinearLayout.LayoutParams(-1, -2))
-
-        val consumptionCard = addSection("CAMINHÃO / CONSUMO")
-        val truckRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
+        design.addView(consumptionPanel, SketchFrame.spec(18, 1094, 1188, 76))
+        val consumptionLabel = overlayText("Consumo (L)", 34f, blue)
+        design.addView(consumptionLabel, SketchFrame.spec(28, 1100, 225, 62))
+        val consumptionInput = edit("consumo_litros", "0", true, 34f)
+        design.addView(consumptionInput, SketchFrame.spec(245, 1103, 250, 58))
         val truck = ImageView(this).apply {
             setImageResource(R.drawable.consumo_caminhao)
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Caminhão-tanque"
         }
-        truckRow.addView(truck, LinearLayout.LayoutParams(dp(112), dp(76)).apply {
-            marginEnd = dp(12)
-        })
-        val consumptionColumn = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        val consumptionLabel = TextView(this).apply {
-            text = "Consumo (litros)"
-            textSize = 14f
-            setTextColor(Color.rgb(70, 85, 105))
-        }
-        consumptionColumn.addView(consumptionLabel, LinearLayout.LayoutParams(-1, -2))
-        consumptionColumn.addView(edit("consumo_litros", "0", true, 20f),
-            LinearLayout.LayoutParams(-1, dp(52)))
-        truckRow.addView(consumptionColumn, LinearLayout.LayoutParams(0, -2, 1f))
-        consumptionCard.addView(truckRow, LinearLayout.LayoutParams(-1, -2))
+        design.addView(truck, SketchFrame.spec(610, 1088, 570, 86))
 
-        val totalCard = addSection("TOTAL GERAL")
-        grandTotal = TextView(this).apply {
-            text = "0,00 litros"
-            textSize = 27f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(14), dp(8), dp(14))
-            background = GradientDrawable().apply {
-                setColor(green)
-                cornerRadius = dp(14).toFloat()
-            }
+        val totalMask = View(this).apply {
+            setBackgroundColor(Color.rgb(0, 105, 62))
         }
-        totalCard.addView(grandTotal, LinearLayout.LayoutParams(-1, -2))
-
-        val actions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-        }
+        design.addView(totalMask, SketchFrame.spec(375, 1175, 500, 82))
+        grandTotal = overlayText("0,00 litros", 58f, Color.WHITE)
+        design.addView(grandTotal, SketchFrame.spec(385, 1178, 470, 76))
         val clear = TextView(this).apply {
-            text = "LIMPAR MEDIÇÕES"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply {
-                setColor(Color.rgb(170, 55, 55))
-                cornerRadius = dp(12).toFloat()
-            }
+            text = ""
             setOnClickListener { clearMeasurements() }
         }
-        val settings = TextView(this).apply {
-            text = "CONFIGURAÇÕES"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = GradientDrawable().apply {
-                setColor(blue)
-                cornerRadius = dp(12).toFloat()
-            }
-            setOnClickListener { showSettings() }
-        }
-        actions.addView(clear, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            marginEnd = dp(6)
-        })
-        actions.addView(settings, LinearLayout.LayoutParams(0, -2, 1f).apply {
-            marginStart = dp(6)
-        })
-        page.addView(actions, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(4)
-            bottomMargin = dp(12)
-        })
-
-        scroll.addView(page, ViewGroup.LayoutParams(-1, -2))
+        design.addView(clear, SketchFrame.spec(970, 1154, 220, 92))
+        val settings = View(this).apply { setOnClickListener { showSettings() } }
+        design.addView(settings, SketchFrame.spec(1080, 5, 135, 95))
+        // Redimensiona imagem, campos e resultados em conjunto para caber
+        // exatamente na largura disponível, preservando suas posições relativas.
+        content.addView(design, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = (18 * resources.displayMetrics.density).toInt() })
+        scroll.addView(content, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
         setContentView(scroll)
         calculateAll()
     }
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun overlayText(value: String, size: Float, color: Int) = TextView(this).apply {
         text = value
