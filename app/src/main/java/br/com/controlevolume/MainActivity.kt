@@ -46,18 +46,11 @@ class MainActivity : Activity() {
             isVerticalScrollBarEnabled = true
             clipToPadding = false
         }
-        // O contêiner ocupa a área visível e centraliza o esboço verticalmente
-        // quando ele é menor que a tela. Se for maior, mantém a rolagem normal.
-        // Painel ampliado com rolagem horizontal para evitar campos comprimidos.
+        // Layout responsivo: arte e painéis ocupam a largura útil do celular.
+        // A navegação é vertical, sem rolagem horizontal ou ampliação lateral.
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.TOP
-            setBackgroundColor(panelBackground)
-        }
-        val horizontal = android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = true
-            clipToPadding = false
-            setFillViewport(false)
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             setBackgroundColor(panelBackground)
         }
         val design = SketchFrame(this).apply {
@@ -162,15 +155,11 @@ class MainActivity : Activity() {
         design.addView(clear, SketchFrame.spec(970, 1154, 220, 92))
         val settings = View(this).apply { setOnClickListener { showSettings() } }
         design.addView(settings, SketchFrame.spec(1080, 5, 135, 95))
-        // Mantém a arte e todos os campos nas coordenadas originais do esboço.
-        // O wrapper faz apenas o alinhamento vertical do painel na tela.
-        horizontal.addView(design, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ))
-        content.addView(horizontal, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
+        // Redimensiona imagem, campos e resultados em conjunto para caber
+        // exatamente na largura disponível, preservando suas posições relativas.
+        content.addView(design, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
         ))
         scroll.addView(content, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -343,10 +332,10 @@ class MainActivity : Activity() {
         private val sourceHeight = 1285f
         override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
             val availableWidth = MeasureSpec.getSize(widthMeasureSpec)
-            // Amplia em 18% para melhorar leitura; a rolagem horizontal
-            // mantém todos os campos acessíveis em telas estreitas.
-            val scale = (availableWidth / sourceWidth) * 1.18f
-            val width = (sourceWidth * scale).toInt()
+            // Ajuste proporcional à largura real do aparelho: sem zoom lateral,
+            // todos os painéis ficam distribuídos dentro da tela.
+            val scale = (availableWidth / sourceWidth).coerceAtLeast(0.01f)
+            val width = availableWidth
             val height = (sourceHeight * scale).toInt()
             setMeasuredDimension(width, height)
             for (i in 0 until childCount) {
