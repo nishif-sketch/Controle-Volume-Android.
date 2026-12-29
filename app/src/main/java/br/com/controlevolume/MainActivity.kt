@@ -14,6 +14,7 @@ import android.text.Editable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.util.TypedValue
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -38,10 +39,15 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = getSharedPreferences("controle_volume", Context.MODE_PRIVATE)
+        // Mantém a área de conteúdo abaixo da barra de status/recorte da câmera.
+        window.statusBarColor = blue
+        window.navigationBarColor = Color.rgb(225, 239, 255)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         // Fundo azul-claro contínuo para harmonizar com o painel.
         val panelBackground = Color.rgb(225, 239, 255)
         val scroll = ScrollView(this).apply {
             isFillViewport = true
+            fitsSystemWindows = true
             setBackgroundColor(panelBackground)
             isVerticalScrollBarEnabled = true
             clipToPadding = false
@@ -160,7 +166,11 @@ class MainActivity : Activity() {
         content.addView(design, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = (18 * resources.displayMetrics.density).toInt() })
+        ).apply {
+            // Espaço adicional depois da barra superior: a arte nunca encosta
+            // no recorte da câmera ou nos ícones do sistema.
+            topMargin = (22 * resources.displayMetrics.density).toInt()
+        })
         scroll.addView(content, ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
